@@ -45,6 +45,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   );
 
   const isShellPage = pathname !== "/" && pathname !== "/admin" && !pathname.startsWith("/admin/login");
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
   const handleLogout = async () => {
     await logout().catch(() => {});
@@ -53,6 +54,12 @@ export default function DashboardShell({ children }: { children: React.ReactNode
 
   useEffect(() => { setCashInput(cashOnHand.toString()); }, [cashOnHand]);
   useEffect(() => { setIsMobileMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    void Promise.resolve(useAppStore.persist.rehydrate()).catch((error: unknown) => {
+      console.error("Failed to restore local application state:", error);
+    });
+  }, []);
+  useEffect(() => { setCurrentDate(new Date()); }, []);
 
   useEffect(() => {
     const token = typeof window !== "undefined" ? localStorage.getItem("admin_token") : null;
@@ -245,7 +252,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             <div className="hidden lg:flex flex-col items-end pr-4" style={{ borderRight: "1px solid var(--border-base)" }}>
               <span className="text-[9px] font-black uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }}>Temporal Sync</span>
               <span className="text-xs font-bold mt-0.5" style={{ color: "var(--text-primary)" }}>
-                {format(new Date(), "EEE, MMM do")}
+                {currentDate ? format(currentDate, "EEE, MMM do") : ""}
               </span>
             </div>
 

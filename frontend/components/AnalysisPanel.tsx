@@ -293,7 +293,7 @@ function PortfolioDashboard({ data }: { data: any }) {
   const coveragePercent = Math.min(100, Math.max(0, data.restock_coverage_percentage || 0));
   const kpiMetrics = [
     { label: "Fleet Nodes", value: data.total_items, icon: <Package size={18} />, color: "text-blue-600", bg: "bg-blue-50" },
-    { label: "Optimal Flow", value: formatCurrency(data.restock_cash_required || 0), sub: "Gross Reinvestment", icon: <Banknote size={18} />, color: "text-emerald-600", bg: "bg-emerald-50" },
+    { label: "Optimal Flow", value: formatCurrency(data.total_cash_required), sub: "Gross Reinvestment", icon: <Banknote size={18} />, color: "text-emerald-600", bg: "bg-emerald-50" },
     { label: "Fill Efficiency", value: `${coveragePercent.toFixed(1)}%`, sub: "Operational Cover", icon: <Coins size={18} />, color: "text-rose-600", bg: "bg-rose-50" },
     { label: "Budget Velocity", value: `${data.utilization_percentage.toFixed(1)}%`, sub: "Efficiency Index", icon: <TrendingUp size={18} />, color: "text-amber-600", bg: "bg-amber-50" },
     { label: "Fleet Integrity", value: data.portfolio_risk_status, icon: <ShieldAlert size={18} />, color: "text-[var(--on-surface)]", bg: "bg-slate-50" },
@@ -483,10 +483,10 @@ function AssetIntelligenceView({ item, analysis }: { item: InventoryItem; analys
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-        <div className="lg:col-span-3 glass-card !bg-white !border-black/5 p-10 shadow-sm">
+        <div className="lg:col-span-3 min-w-0 glass-card !bg-white !border-black/5 p-10 shadow-sm">
            <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] mb-12">Unit Saturation Telemetry</h4>
            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 288 }}>
                  <BarChart data={qtyData}>
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 900, fill: '#64748b' }} />
                     <Tooltip 
@@ -501,10 +501,10 @@ function AssetIntelligenceView({ item, analysis }: { item: InventoryItem; analys
               </ResponsiveContainer>
            </div>
         </div>
-        <div className="lg:col-span-2 glass-card !bg-white !border-black/5 p-10 shadow-sm">
+        <div className="lg:col-span-2 min-w-0 glass-card !bg-white !border-black/5 p-10 shadow-sm">
            <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] mb-12">Neural Attribution</h4>
            <div className="h-72 w-full flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 288 }}>
                  <RadarChart data={radarData}>
                     <PolarGrid stroke="rgba(0,0,0,0.05)" />
                     <PolarAngleAxis dataKey="metric" tick={{ fontSize: 9, fontWeight: 900, fill: '#64748b' }} />

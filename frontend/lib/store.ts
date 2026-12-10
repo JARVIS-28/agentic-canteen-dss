@@ -328,7 +328,7 @@ export const useAppStore = create<AppStore>()(
     {
       name: "bharat-mas-store",
       storage: createJSONStorage(() => localStorage),
+      skipHydration: true,
     }
   )
 );
-

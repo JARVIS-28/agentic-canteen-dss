@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useAppStore } from "@/lib/store";
 import { CATEGORY_COLORS } from "@/lib/constants";
 import {
@@ -21,6 +22,9 @@ interface OverviewProps {
 
 export default function Overview({ setPage }: OverviewProps) {
   const { items, notifications, cashOnHand } = useAppStore();
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
+
+  useEffect(() => { setCurrentDate(new Date()); }, []);
 
   const analyzed     = items.filter(i => i.status === "done" && i.analysis);
   const totalStock   = items.reduce((a, i) => a + i.current_stock, 0);
@@ -78,7 +82,7 @@ export default function Overview({ setPage }: OverviewProps) {
               Neural Operations Console
             </p>
             <span className="text-[10px] font-bold uppercase tracking-widest pl-3" style={{ color: "var(--pes-orange)", borderLeft: "2px solid rgba(238,131,38,0.2)" }}>
-              {format(new Date(), "MMMM do, yyyy")}
+              {currentDate ? format(currentDate, "MMMM do, yyyy") : ""}
             </span>
           </div>
         </div>
@@ -88,7 +92,7 @@ export default function Overview({ setPage }: OverviewProps) {
             <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--success)" }}>Core Synchronized</span>
           </div>
           <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-            {format(new Date(), "EEE, HH:mm")}
+            {currentDate ? format(currentDate, "EEE, HH:mm") : ""}
           </p>
         </div>
       </div>
@@ -126,7 +130,7 @@ export default function Overview({ setPage }: OverviewProps) {
               <p className="text-[9px] font-black uppercase tracking-[0.2em] mb-1" style={{ color: "var(--text-muted)" }}>{m.label}</p>
               <h3 className="text-2xl font-black tracking-tight leading-none" style={{ color: "var(--text-primary)", fontFamily: "var(--font-display)", letterSpacing: "-0.04em" }}>{m.value}</h3>
               <div className="mt-3 h-8 w-full opacity-40 group-hover:opacity-100 transition-opacity">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 160, height: 32 }}>
                   <AreaChart data={m.data.map((v, i) => ({ v, i }))}>
                     <Area type="monotone" dataKey="v" stroke={m.color} fill={m.color} fillOpacity={0.1} strokeWidth={2} />
                   </AreaChart>
@@ -154,7 +158,7 @@ export default function Overview({ setPage }: OverviewProps) {
 
           <div className="flex-1 h-[240px] pl-4">
             {items.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 240 }}>
                 <BarChart data={stockData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }} barGap={6}>
                   <defs>
                     <linearGradient id="stockGrad" x1="0" y1="0" x2="0" y2="1">
@@ -189,7 +193,7 @@ export default function Overview({ setPage }: OverviewProps) {
           <p className="text-[9px] font-black uppercase tracking-[0.25em] mb-8 w-full" style={{ color: "var(--text-muted)" }}>Sector Health Score</p>
 
           <div className="relative w-full max-w-[140px] aspect-square mb-8">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 140, height: 140 }}>
               <PieChart>
                 <Pie data={pieData} cx="50%" cy="50%" innerRadius={48} outerRadius={65} dataKey="value" paddingAngle={5} animationDuration={900}>
                   {pieData.map((entry, i) => <Cell key={i} fill={entry.color} stroke="none" />)}
