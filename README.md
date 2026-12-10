@@ -10,22 +10,42 @@
 
 ---
 
-## 🚀 Key Performance Results
-Based on a **150-day semester simulation** at PES University:
-*   **📉 62.9% Reduction** in Perishable Waste.
-*   **🚀 71.5% Reduction** in Stockouts (Service Gain).
-*   **🎯 87.7% Forecast Accuracy** compared to Manual Heuristics.
-*   **🛡️ 100% Financial Safety Compliance** via MDP Risk Gates.
+## Research and evaluation status
+
+The repository includes a synthetic, seeded simulation for comparing inventory
+policies under stated demand assumptions. Its output is simulation evidence,
+not observed canteen performance, a deployed-model accuracy claim, or a
+production impact estimate. In particular, results from this simulation must
+not be described as measured reductions in waste or stockouts.
+
+The simulator supplies the same generated calendar/weather multiplier to the
+demand generator and the full MAS policy. This is an idealized contextual-signal
+assumption; it does not evaluate real signal extraction or establish field
+performance.
+
+The runtime reports whether a recommendation came from a compatible trained
+ensemble or from the usual-order fallback. The checked-in model artifacts do
+not include the schema required by the current inference contract, so the
+application will use the fallback unless a compatible model is trained on
+authorized daily canteen sales data. The ensemble's agreement score is
+uncalibrated and is not a probability that a forecast is correct.
 
 ---
 
 ## 🧠 System Architecture
-The system uses **LangGraph** to orchestrate four specialized agents in a directed state graph:
+The backend uses **LangGraph** to orchestrate the following stages:
 
-1.  **Forecasting Agent (The Quant):** An ensemble model (XGBoost + LightGBM) that provides a base demand prediction.
-2.  **Trend Agent (The Scout):** A telemetry node that parses **PESU Academic Calendars** via Tesseract OCR and fetches real-time weather modifiers.
-3.  **Risk Agent (The Guard):** A **Markov Decision Process (MDP)** gate that validates orders against a strict 80% liquidity threshold.
-4.  **Explanation Agent (The Translator):** A locally-served **Llama 3** (via Ollama) that translates numbers into "Hinglish" and English narratives for the operator.
+1. **Forecasting:** Uses a schema-checked XGBoost/LightGBM ensemble when compatible
+   artifacts and at least seven prior daily sales values are available;
+   otherwise, it explicitly uses the usual-order fallback.
+2. **Trend analysis:** Combines the application's event calendar with weather
+   data and item-category sensitivity rules. External signals can be unavailable
+   and should be treated as inputs to a decision aid, not ground-truth demand.
+3. **Risk and quantity policy:** Applies perishability, operating-calendar,
+   available-cash, and horizon-specific liquidity rules. This is a deterministic
+   rule-based gate; it is not an MDP.
+4. **Explanation:** Generates operator-facing English/Hinglish text using the
+   configured provider when available, with an internal template fallback.
 
 ---
 
@@ -59,11 +79,29 @@ npm install
 npm run dev
 ```
 
-## 📊 Performance Audit
-To verify the system's accuracy against the baseline, you can run the built-in audit script:
+## 📊 Reproducible checks
+Run the backend unit tests:
 ```bash
-python tests/simulation/performance_comparison.py
+cd backend
+python -m pytest tests/test_forecasting_agent.py tests/test_training_pipeline.py tests/test_research_simulation.py tests/test_risk_policy.py
 ```
+
+Run a small synthetic policy simulation (results are not production evidence):
+```bash
+cd backend
+python tests/research_simulation.py --days 120 --seeds 20 --output ml_research/results/research_simulation_summary.json
+```
+
+Train a compatible model only when authorized, privacy-reviewed daily point-of-sale
+data is available. The CSV must contain `date,category,quantity`, with categories
+mapped to the canonical names in the Trend Agent:
+```bash
+cd backend
+python -m ml_training.train_canteen_v2 --data path/to/authorized_daily_sales.csv
+```
+The training command performs a chronological holdout evaluation and writes the
+model artifacts, schema, and metrics to `backend/models/`. No training dataset is
+included in this repository.
 
 ## 📜 Academic Reference
 This project was developed as part of a Final Year Internship at PES University.

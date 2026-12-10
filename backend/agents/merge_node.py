@@ -24,12 +24,8 @@ def build_base_matrix(state: Dict[str, Any]) -> Dict[str, Any]:
     # PERISHABLE OVERRIDE: 
     # Items that are perishable can ONLY be stored for the day.
     if is_perishable:
-        net_demand = max(0, int(round(usual_order_qty * alpha)) - current_stock)
-        
-        if alpha <= 1.2:
-            proposed_qty = min(net_demand, usual_order_qty)
-        else:
-            proposed_qty = net_demand
+        net_demand = max(0, int(round(base_prediction * alpha)) - current_stock)
+        proposed_qty = net_demand
 
     base_matrix = {
         "proposed_quantity": proposed_qty,

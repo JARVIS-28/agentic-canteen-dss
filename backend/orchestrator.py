@@ -29,6 +29,7 @@ from agents.trend_agent import trend_agent
 from agents.merge_node import build_base_matrix
 from agents.risk_agent import risk_agent
 from agents.explanation_agent import explanation_agent
+from agents.risk_policy import affordable_quantity
 
 
 # ── Recalculation node (after Risk blocks) ───────────────────────────────────
@@ -36,20 +37,21 @@ def recalculate_node(state: AgentState) -> dict:
     """
     Dampens the recommendation to fit liquidity constraints.
     """
-    prev_recommended = state.get("recommended_qty", 1)
-    ratio = state.get("liquidity_ratio", 1.0)
-    
-    # Adaptive scaling: Reduce more aggressively if the liquidity violation is high
-    scale_factor = 0.75 # Default 25% reduction
-    if ratio > 2.0: scale_factor = 0.5
-    if ratio > 5.0: scale_factor = 0.3
-    
-    safe_qty = max(1, int(prev_recommended * scale_factor))
-    
+    prev_recommended = max(0, int(state.get("recommended_qty", 0)))
+    cash_on_hand = max(0.0, float(state.get("cash_on_hand", 0.0)))
+    unit_price = max(0.0, float(state.get("unit_price", 0.0)))
+    cost_price = float(state.get("cost_price") or unit_price * 0.75)
+    horizon = int(state.get("horizon_days", 1))
+    cash_capped_qty = affordable_quantity(cash_on_hand, cost_price, horizon)
+    safe_qty = min(prev_recommended, max(0, cash_capped_qty))
+    if horizon <= 1 and state.get("is_perishable", False):
+        usual_qty = max(0, int(state.get("usual_order_qty", 0)))
+        safe_qty = min(safe_qty, int(usual_qty * 1.5))
+
     base = state.get("base_matrix", {}).copy()
-    # Synchronize across prediction fields for agent awareness
     base["proposed_quantity"] = safe_qty
     base["base_prediction"] = safe_qty
+    base["recalculated_final_qty"] = safe_qty
     
     current_iter = state.get("recalculation_iterations", 0) + 1
     

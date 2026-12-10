@@ -103,15 +103,23 @@ def _template_fallback(state: Dict[str, Any]) -> str:
     time_r = state.get("time_reason", "")
     confidence = state.get("forecast_confidence", 0.0)
     conf_pct = int(confidence * 100)
-    
-    conf_reason = "High confidence due to strong signal alignment." if confidence > 0.9 else \
-                  "Solid confidence based on historical demand patterns." if confidence >= 0.85 else \
-                  "Moderate confidence based on available data."
+    forecast_source = state.get("forecast_source", "usual_order_fallback")
+
+    if forecast_source == "usual_order_fallback":
+        confidence_line = (
+            "Forecast confidence is unavailable; this quantity uses the usual-order "
+            "fallback. " + state.get("forecast_fallback_reason", "")
+        ).strip()
+    else:
+        confidence_line = (
+            f"Model agreement is {conf_pct}% (uncalibrated); it is not a probability "
+            "that the recommendation is correct."
+        )
 
     lines = [
         f"We suggest a Moderate order of {rec} units of {item}. This is {abs(change)} units {direction} than your usual order ({pct:+.0f}%).",
         f"Market signals show {trend_dir} (driven by weather, college events, and local trends).",
-        f"AI Intelligence: {conf_pct}% confidence. {conf_reason}",
+        confidence_line,
         f"Freshness Factor: {time_r}",
         storage_note
     ]

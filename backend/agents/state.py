@@ -29,6 +29,8 @@ class AgentState(TypedDict):
     is_perishable: bool                   # NEW: True if item is short-lived
     expiry_date: Optional[str]            # NEW: ISO date
     horizon_days: int                     # NEW: 0, 1, 7, 30
+    recent_sales: Optional[List[int]]     # Prior daily sales, oldest first
+    cost_price: Optional[float]
 
     # ── Financial Context ─────────────────────────────────────────────────────
     cash_on_hand: float
@@ -41,6 +43,8 @@ class AgentState(TypedDict):
     holding_cost: float                  # H: cost to hold excess stock
     stockout_penalty: float              # S: cost of a stockout event
     forecast_confidence: float           # 0.0–1.0
+    forecast_source: str
+    forecast_fallback_reason: str
 
     # ── Trend Agent Outputs ─────────────────────────────────────────────────
     trend_modifier: float                # α ∈ [0.5, 3.0]

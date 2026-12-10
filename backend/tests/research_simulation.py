@@ -1,6 +1,7 @@
 import argparse
 import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, List
 
 import numpy as np
@@ -118,11 +119,18 @@ def seasonal_naive(history: List[int], usual_qty: int) -> float:
     return float(usual_qty)
 
 
-def croston_forecast(state: Dict[str, float], demand: int, alpha: float = 0.1) -> float:
+def croston_forecast(state: Dict[str, float]) -> float:
+    z = state.get("z")
+    p = state.get("p")
+    if z is None or p is None or p == 0:
+        return 0.0
+    return max(1.0, z / p)
+
+
+def update_croston(state: Dict[str, float], demand: int, alpha: float = 0.1) -> None:
     z = state.get("z")
     p = state.get("p")
     q = state.get("q", 0)
-
     if demand > 0:
         if z is None:
             z = float(demand)
@@ -137,10 +145,6 @@ def croston_forecast(state: Dict[str, float], demand: int, alpha: float = 0.1) -
     state["z"] = z
     state["p"] = p
     state["q"] = q
-
-    if z is None or p is None or p == 0:
-        return 0.0
-    return max(1.0, z / p)
 
 
 def simulate(seed: int, n_days: int, items: List[ItemDef]) -> Dict[str, Dict[str, float]]:
@@ -221,7 +225,7 @@ def simulate(seed: int, n_days: int, items: List[ItemDef]) -> Dict[str, Dict[str
                 elif method == "SeasonalNaive":
                     forecast = seasonal_naive(history, item.usual_qty)
                 elif method == "Croston":
-                    forecast = croston_forecast(item_state["croston"], demand)
+                    forecast = croston_forecast(item_state["croston"])
                     if forecast <= 0:
                         forecast = float(item.usual_qty)
                 else:
@@ -234,16 +238,17 @@ def simulate(seed: int, n_days: int, items: List[ItemDef]) -> Dict[str, Dict[str
                 if method in ["MAS_NoRisk", "MAS_Full"]:
                     forecast *= alpha
 
+                demand_forecast = max(0.0, forecast)
+                net_demand = max(0.0, demand_forecast - stock)
                 if method in ["MAS_NoTrend", "MAS_Full"]:
-                    net = max(0.0, forecast - stock)
                     if item.perishable:
-                        forecast = max(0.0, round(net * time_left))
+                        order_demand = max(0.0, round(net_demand * time_left))
                     else:
-                        forecast = net
+                        order_demand = net_demand
                 else:
-                    forecast = max(0.0, forecast - stock)
+                    order_demand = net_demand
 
-                order_qty = int(round(forecast))
+                order_qty = int(round(order_demand))
                 supply = stock + order_qty
 
                 sales = min(supply, demand)
@@ -264,14 +269,16 @@ def simulate(seed: int, n_days: int, items: List[ItemDef]) -> Dict[str, Dict[str
                 metrics[method]["total_cost"] += (h_cost * over + s_cost * under)
 
                 item_state["stock"] = stock_next
+                if method == "Croston":
+                    update_croston(item_state["croston"], demand)
                 history.append(demand)
 
-                metrics[method]["abs_error"] += abs(supply - demand)
+                metrics[method]["abs_error"] += abs(demand_forecast - demand)
                 metrics[method]["demand_total"] += demand
                 metrics[method]["obs"] += 1
 
                 if day < 30:
-                    metrics[method]["abs_error_cold"] += abs(supply - demand)
+                    metrics[method]["abs_error_cold"] += abs(demand_forecast - demand)
                     metrics[method]["demand_total_cold"] += demand
 
                 if demand > supply:
@@ -347,8 +354,9 @@ def main() -> None:
 
     aggregated = aggregate(summaries)
 
-    output_path = args.output
-    with open(output_path, "w", encoding="utf-8") as f:
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8") as f:
         json.dump(aggregated, f, indent=2)
 
     rows = []
@@ -360,7 +368,7 @@ def main() -> None:
         rows.append(row)
 
     df = pd.DataFrame(rows).sort_values("method")
-    csv_path = output_path.replace(".json", ".csv")
+    csv_path = output_path.with_suffix(".csv")
     df.to_csv(csv_path, index=False)
 
     print("Simulation complete.")

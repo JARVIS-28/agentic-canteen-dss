@@ -16,7 +16,7 @@ from typing import Optional, List, Dict, Any
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, UploadFile, File, Request, Form, Response
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, conint
 from dotenv import load_dotenv
 from pathlib import Path
 import os
@@ -177,6 +177,11 @@ class InventoryInput(BaseModel):
         default_factory=lambda: datetime.datetime.now().strftime("%H:%M")
     )
     horizon_days: Optional[int] = 1
+    recent_sales: Optional[List[conint(ge=0)]] = Field(
+        default=None,
+        max_length=365,
+        description="Up to 365 prior daily sales quantities, oldest first.",
+    )
 
 
 class MASResponse(BaseModel):
@@ -190,6 +195,8 @@ class MASResponse(BaseModel):
     profit_impact: float
     agent_thought_log: list
     forecast_confidence: float
+    forecast_source: str = "usual_order_fallback"
+    forecast_fallback_reason: str = ""
     trend_modifier: float
     api_trend_signals: Dict[str, Any] = Field(default_factory=dict)
     trend_sources: List[str] = Field(default_factory=list)
@@ -263,6 +270,7 @@ async def analyze_inventory(payload: InventoryInput, request: Request):
         "user_id": payload.user_id,
         "item_name": payload.item_name,
         "unit_price": payload.unit_price,
+        "cost_price": payload.cost_price,
         "usual_order_qty": payload.usual_order_qty,
         "current_stock": payload.current_stock,
         "item_category": payload.item_category,
@@ -276,6 +284,7 @@ async def analyze_inventory(payload: InventoryInput, request: Request):
         "current_date": payload.current_date or datetime.date.today().isoformat(),
         "current_time": payload.current_time or datetime.datetime.now().strftime("%H:%M"),
         "horizon_days": payload.horizon_days if payload.horizon_days is not None else 1,
+        "recent_sales": payload.recent_sales,
         "agent_thought_log": [],
         "recalculation_iterations": 0,
     }
@@ -366,6 +375,8 @@ async def analyze_inventory(payload: InventoryInput, request: Request):
         "mdp_action": result.get("mdp_action", "APPROVE"),
         "profit_impact": result.get("profit_impact", 0.0),
         "forecast_confidence": result.get("forecast_confidence", 0.0),
+        "forecast_source": result.get("forecast_source", "usual_order_fallback"),
+        "forecast_fallback_reason": result.get("forecast_fallback_reason", ""),
         "trend_modifier": result.get("trend_modifier", 1.0),
         "api_trend_signals": result.get("api_trend_signals", {}),
         "trend_sources": result.get("trend_sources", []),
@@ -396,6 +407,8 @@ async def analyze_inventory(payload: InventoryInput, request: Request):
         profit_impact=result.get("profit_impact", 0.0),
         agent_thought_log=result.get("agent_thought_log", []),
         forecast_confidence=result.get("forecast_confidence", 0.0),
+        forecast_source=result.get("forecast_source", "usual_order_fallback"),
+        forecast_fallback_reason=result.get("forecast_fallback_reason", ""),
         trend_modifier=result.get("trend_modifier", 1.0),
         api_trend_signals=result.get("api_trend_signals", {}),
         trend_sources=result.get("trend_sources", []),

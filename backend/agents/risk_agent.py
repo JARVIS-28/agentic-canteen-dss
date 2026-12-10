@@ -2,11 +2,12 @@ import math
 import datetime
 import json
 from pathlib import Path
+from agents.risk_policy import liquidity_limit_for_horizon
 
 def risk_agent(state: dict):
     """
     Analyzes inventory risk using real-time operational constraints.
-    - If is_perishable=True: Recommended qty is capped at a 1-day supply.
+    - Perishables are limited to a daily quantity or a maximum 7-day planning view.
     - Workday Lockout: If current time < close_time, perishables focus only on Today's needs.
     """
     base = state.get("base_matrix", {})
@@ -16,18 +17,21 @@ def risk_agent(state: dict):
     usual_daily_demand = state.get("usual_order_qty", 50)
     is_perishable = state.get("is_perishable", False)
     
-    now_ist = datetime.datetime.now() # System local time by default
-    
-    # Use provided current_time from state if available
+    date_str = state.get("current_date")
+    try:
+        analysis_date = datetime.date.fromisoformat(date_str) if date_str else datetime.date.today()
+    except (TypeError, ValueError) as exc:
+        raise ValueError("current_date must use ISO-8601 YYYY-MM-DD format.") from exc
+
     current_time_from_state = state.get("current_time")
     if current_time_from_state:
         try:
-            h, m = map(int, current_time_from_state.split(':'))
-            now_ist = now_ist.replace(hour=h, minute=m)
-        except: pass
-    elif state.get("current_date"):
-        # If date provided but not time, assume start of day
-        current_time_str = "08:00"
+            analysis_time = datetime.time.fromisoformat(current_time_from_state)
+        except ValueError as exc:
+            raise ValueError("current_time must use HH:MM format.") from exc
+    else:
+        analysis_time = datetime.time(8, 0)
+    now_ist = datetime.datetime.combine(analysis_date, analysis_time)
     
     now_min = now_ist.hour * 60 + now_ist.minute
     current_time_str = now_ist.strftime("%H:%M")
@@ -60,6 +64,7 @@ def risk_agent(state: dict):
     is_after_hours = now_min > close_min
     
     horizon = state.get("horizon_days", 1)
+    recalculated_qty = None
     
     # ── WORKDAY LOCKOUT & EFFECTIVE HORIZON ──
     # Business Rule: Until the current workday is over, focus perishables on Today's needs.
@@ -67,25 +72,35 @@ def risk_agent(state: dict):
     
     alpha = base.get("trend_modifier", 1.0)
     
-    if is_perishable:
+    recalculation_iterations = int(state.get("recalculation_iterations", 0))
+    if recalculation_iterations > 0:
+        recalculated_qty = max(
+            0,
+            int(base.get("recalculated_final_qty", base.get("proposed_quantity", 0))),
+        )
+        proposed_qty_gross = recalculated_qty
+        effective_horizon = horizon
+    elif is_perishable:
         # Perishable Plan:
         # - For Today (0) or Tomorrow (1): Stick to a single day (or rest-of-day) supply for safety.
         # - For Week (7)+: Show total cumulative demand for planning, capped at 7 days.
         if horizon <= 1:
-            if is_workday_active and horizon >= 1:
+            if not is_working_day or is_after_hours:
+                effective_horizon = 0
+            elif is_workday_active and horizon >= 1:
                 effective_horizon = 0
             else:
                 effective_horizon = min(1, horizon) if horizon >= 1 else 0
             
             # Application of Trend/Holiday Multiplier
-            mu_p = usual_daily_demand * alpha
+            mu_p = float(base.get("base_prediction", usual_daily_demand)) * alpha
             mu_effective = mu_p if effective_horizon == 0 else (mu_p * max(1, effective_horizon))
             sigma_effective = (mu_p * 0.1) * math.sqrt(max(1, effective_horizon))
             proposed_qty_gross = int(mu_effective + (1.28 * sigma_effective))
         else:
             effective_horizon = horizon
             # Calculation: Trend-adjusted Daily Demand * Capped Horizon (7 days max for perishables)
-            proposed_qty_gross = int((usual_daily_demand * alpha) * min(7, horizon))
+            proposed_qty_gross = int(base.get("base_prediction", usual_daily_demand) * alpha)
     else:
         effective_horizon = horizon
         # Non-perishables use the already-calculated proposed_quantity (which is gross from ForecastingAgent)
@@ -134,6 +149,8 @@ def risk_agent(state: dict):
 
     # Final Recommended Quantity
     recommended_qty = options["Moderate"]
+    if recalculated_qty is not None:
+        recommended_qty = recalculated_qty
     
     # ── REAL CASH FLOW ANALYSIS ──
     cash_on_hand = state.get("cash_on_hand", 5000.0)
@@ -152,16 +169,11 @@ def risk_agent(state: dict):
     # - Week: Moderate. Can project higher usage (120% of current cash) assuming sales replenishment.
     # - Month: Flexible. Can project high usage (300% of current cash) for planning.
     
-    risk_status = "Safe"
-    if horizon <= 1:
-        if actual_liquidity_ratio > 0.8:
-            risk_status = "Unsafe"
-    elif horizon <= 7:
-        if actual_liquidity_ratio > 1.5:
-            risk_status = "Unsafe"
-    else:
-        if actual_liquidity_ratio > 3.0:
-            risk_status = "Unsafe"
+    risk_status = (
+        "Unsafe"
+        if actual_liquidity_ratio > liquidity_limit_for_horizon(horizon)
+        else "Safe"
+    )
 
     # Also keep the existing quantity-based safety check for perishables
     if horizon <= 1 and is_perishable and (recommended_qty > (usual_daily_demand * 1.5)):
@@ -204,4 +216,3 @@ def risk_agent(state: dict):
         "is_working_day": is_working_day,
         "cash_on_hand": cash_on_hand
     }
-

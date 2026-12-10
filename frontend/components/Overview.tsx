@@ -21,12 +21,16 @@ interface OverviewProps {
 }
 
 export default function Overview({ setPage }: OverviewProps) {
-  const { items, notifications, cashOnHand } = useAppStore();
+  const { items, notifications } = useAppStore();
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
   useEffect(() => { setCurrentDate(new Date()); }, []);
 
   const analyzed     = items.filter(i => i.status === "done" && i.analysis);
+  const modelAnalyses = analyzed.filter(i => i.analysis?.forecast_source === "xgboost_lightgbm_ensemble");
+  const averageModelAgreement = modelAnalyses.length
+    ? Math.round(modelAnalyses.reduce((sum, item) => sum + (item.analysis?.forecast_confidence ?? 0), 0) / modelAnalyses.length * 100)
+    : null;
   const totalStock   = items.reduce((a, i) => a + i.current_stock, 0);
   const lowStock     = items.filter(i => i.current_stock > 0 && i.current_stock <= (i.usual_order_qty || 0) * 0.2);
   const outOfStock   = items.filter(i => i.current_stock === 0);
@@ -102,7 +106,7 @@ export default function Overview({ setPage }: OverviewProps) {
         {[
           { label: "Asset Density",  value: items.length,                               icon: Package,    trend: "+12%", color: "var(--pes-orange)", bg: "var(--pes-orange-dim)", data: [20,45,28,65,45,80,70], desc: "Total active inventory units" },
           { label: "Shift Velocity", value: "₹" + (items.length * 450).toLocaleString(), icon: ShoppingCart, trend: "+8.2%", color: "#2563eb",         bg: "#dbeafe",              data: [30,20,50,40,70,60,90], desc: "Transaction volume this shift" },
-          { label: "AI Confidence",  value: "98.4%",                                    icon: ShieldCheck, trend: "MAX",   color: "var(--success)",    bg: "var(--success-dim)",   data: [90,95,92,98,97,99,98], desc: "AI prediction confidence score" },
+          { label: "Model Agreement", value: averageModelAgreement === null ? "N/A" : `${averageModelAgreement}%`, icon: ShieldCheck, trend: modelAnalyses.length ? "UNCALIBRATED" : "NO MODEL", color: averageModelAgreement === null ? "#d97706" : "var(--success)", bg: averageModelAgreement === null ? "#fef3c7" : "var(--success-dim)", data: modelAnalyses.length ? [averageModelAgreement, averageModelAgreement, averageModelAgreement, averageModelAgreement, averageModelAgreement, averageModelAgreement, averageModelAgreement] : [0,0,0,0,0,0,0], desc: "Uncalibrated agreement between the XGBoost and LightGBM predictions; not a probability that the recommendation is correct." },
           { label: "System Load",    value: "Normal",                                   icon: Activity,   trend: "GOOD",  color: "#7c3aed",            bg: "#f5f3ff",              data: [40,50,45,55,50,52,50], desc: "Current system load status" },
         ].map((m, idx) => {
           const Icon = m.icon;

@@ -43,6 +43,7 @@ export default function BackgroundAnalysisManager() {
           item_id: item.id,
           item_name: item.item_name,
           unit_price: item.unit_price,
+          cost_price: item.cost_price,
           usual_order_qty: item.usual_order_qty,
           current_stock: item.current_stock,
           item_category: item.item_category || "snacks",

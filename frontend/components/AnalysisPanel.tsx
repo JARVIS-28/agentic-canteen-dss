@@ -410,7 +410,9 @@ function PortfolioDashboard({ data }: { data: any }) {
 
 function AssetIntelligenceView({ item, analysis }: { item: InventoryItem; analysis: MASResponse }) {
   const radarData = [
-    { metric: "PREDICTION",  value: Math.round((analysis.forecast_confidence || 0) * 100) },
+    ...(analysis.forecast_source === "xgboost_lightgbm_ensemble"
+      ? [{ metric: "MODEL AGREEMENT", value: Math.round((analysis.forecast_confidence || 0) * 100) }]
+      : []),
     { metric: "DEMAND", value: Math.round((analysis.trend_modifier || 1) * 10) },
     { metric: "SAFETY",    value: Math.round((1 - Math.min(1, analysis.liquidity_ratio || 0)) * 100) },
     { metric: "PROFIT",    value: Math.min(100, Math.round((analysis.profit_impact || 0) / 20)) },
@@ -461,7 +463,7 @@ function AssetIntelligenceView({ item, analysis }: { item: InventoryItem; analys
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[
             { label: "Neural Forecast", value: analysis.recommended_qty, sub: "Optimum Volume", color: "text-[var(--pes-orange)]", icon: Zap, pulse: true },
-            { label: "Integrity Index", value: `${Math.round(analysis.forecast_confidence*100)}%`, sub: "Confidence Rating", color: "text-emerald-600", icon: ShieldAlert, pulse: false },
+            { label: "Model Agreement", value: analysis.forecast_source === "xgboost_lightgbm_ensemble" ? `${Math.round(analysis.forecast_confidence*100)}%` : "N/A", sub: analysis.forecast_source === "xgboost_lightgbm_ensemble" ? "Uncalibrated ensemble agreement" : "Usual-order fallback", color: analysis.forecast_source === "xgboost_lightgbm_ensemble" ? "text-emerald-600" : "text-amber-600", icon: ShieldAlert, pulse: false },
             { label: "Market Drift", value: (analysis.trend_modifier || 1.0).toFixed(2) + "x", sub: "Velocity Alpha", color: "text-blue-600", icon: TrendingUp, pulse: false },
           ].map((m, idx) => (
             <motion.div 

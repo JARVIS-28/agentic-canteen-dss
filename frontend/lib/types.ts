@@ -8,6 +8,8 @@ export interface MASResponse {
   profit_impact: number;
   agent_thought_log: AgentThought[];
   forecast_confidence: number;
+  forecast_source?: "xgboost_lightgbm_ensemble" | "usual_order_fallback" | string;
+  forecast_fallback_reason?: string;
   trend_modifier: number;
   api_trend_signals?: Record<string, any>;  // NEW
   trend_sources?: string[];  // NEW
@@ -71,6 +73,7 @@ export interface InventoryInput {
 
   monthly_expenses?: number;
   current_date?: string;
+  recent_sales?: number[];
 }
 
 export interface InventoryItem extends InventoryInput {
