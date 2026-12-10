@@ -18,6 +18,13 @@ not observed canteen performance, a deployed-model accuracy claim, or a
 production impact estimate. In particular, results from this simulation must
 not be described as measured reductions in waste or stockouts.
 
+The project team reports that the scenario inputs were informed by information
+provided by the canteen and recorded manually. The checked-in simulation still
+generates a synthetic demand trace; it does not replay those source records.
+The source notes and a transformation map are not included, so the relationship
+between the manual information and the scenario parameters is not independently
+reproducible from this repository.
+
 The simulator supplies the same generated calendar/weather multiplier to the
 demand generator and the full MAS policy. This is an idealized contextual-signal
 assumption; it does not evaluate real signal extraction or establish field

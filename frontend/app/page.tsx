@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { isAuthenticated } from "@/lib/admin";
-import { ArrowRight, Utensils, Shield, Sparkles, TrendingUp, Layers, ChefHat, Zap, Brain, Activity } from "lucide-react";
+import { ArrowRight, Shield, Sparkles, TrendingUp, ChefHat, Zap, Brain, Activity } from "lucide-react";
 import { motion, useScroll, useTransform, type Variants } from "framer-motion";
 
 export default function HomePage() {
@@ -29,7 +29,7 @@ export default function HomePage() {
   const features = [
     {
       title: "Forecasting Engine",
-      desc: "High-precision XGBoost-LGBM fusion predicting daily demand to optimize stock levels and minimize waste.",
+      desc: "Demand estimates use a compatible history-based model when available and fall back to usual-order quantities when they are not.",
       icon: TrendingUp,
       color: "#ee8326",
       bg: "#fff4ea",
@@ -37,7 +37,7 @@ export default function HomePage() {
     },
     {
       title: "Risk Intelligence",
-      desc: "Automated financial guard blocking risky procurement to ensure stable operational cash flow.",
+      desc: "Rule-based checks compare suggested quantities with stock, perishability, operating context, and available cash.",
       icon: Shield,
       color: "#374175",
       bg: "#eef0fb",
@@ -45,7 +45,7 @@ export default function HomePage() {
     },
     {
       title: "Telemetry Core",
-      desc: "Smart signal scout tracking weather and campus events for hyper-accurate demand sensing.",
+      desc: "Calendar events and available weather data provide context for inventory recommendations.",
       icon: Activity,
       color: "#059669",
       bg: "#ecfdf5",
@@ -53,7 +53,7 @@ export default function HomePage() {
     },
     {
       title: "Atomic Execution",
-      desc: "Real-time architect synchronizing inventory and barcode parsing for instant operational updates.",
+      desc: "Inventory and barcode tools support operator-managed stock updates and sales recording.",
       icon: Zap,
       color: "#7c3aed",
       bg: "#f5f3ff",
@@ -152,7 +152,7 @@ export default function HomePage() {
                 className="text-lg leading-relaxed mb-10 max-w-lg font-medium"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Elevating campus dining through autonomous predictive modeling. Driven by ensemble AI, real-time telemetry, and adaptive risk intelligence.
+                Inventory decision support for small canteens, combining demand estimates, campus context, stock checks, and cash-aware recommendations.
               </motion.p>
 
               <motion.div custom={5} initial="hidden" animate="visible" variants={textVariants} className="flex items-center gap-4">
@@ -170,7 +170,7 @@ export default function HomePage() {
                     ))}
                   </div>
                   <p className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
-                    3 AI agents<br />always running
+                    Forecast · Context · Risk review
                   </p>
                 </div>
               </motion.div>
@@ -282,7 +282,7 @@ export default function HomePage() {
               </h2>
             </div>
             <p className="max-w-sm text-base font-medium leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              A multi-agent DSS architecture designed to eliminate waste and enforce data-driven procurement.
+              A canteen inventory decision-support workflow for considering demand, context, stock, and cash constraints.
             </p>
           </div>
 

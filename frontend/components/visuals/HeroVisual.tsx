@@ -12,12 +12,12 @@ function AnimatedNode() {
   const particles = useMemo(() => {
     const temp = [];
     for (let i = 0; i < 50; i++) {
-      const t = Math.random() * Math.PI * 2;
-      const u = Math.random() * Math.PI * 2;
-      const x = Math.cos(t) * Math.sin(u) * 2;
-      const y = Math.sin(t) * Math.sin(u) * 2;
-      const z = Math.cos(u) * 2;
-      temp.push(new THREE.Vector3(x, y, z));
+      const t = i * Math.PI * (3 - Math.sqrt(5));
+      const z = 1 - (2 * (i + 0.5)) / 50;
+      const radius = Math.sqrt(1 - z * z);
+      const x = Math.cos(t) * radius * 2;
+      const y = Math.sin(t) * radius * 2;
+      temp.push(new THREE.Vector3(x, y, z * 2));
     }
     return temp;
   }, []);
